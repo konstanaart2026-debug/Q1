@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
-const categories = ['Все работы', 'Масло', 'Акварель', 'Графика'] as const
+const categories = ['Все работы', 'Животные', 'Образы', 'Коллажи'] as const
 type Category = (typeof categories)[number]
-type Work = { id: string; title: string; technique: string; alt: string }
+type Work = { id: string; title: string; technique?: string; alt: string }
 
 const works: (Work & { category: Exclude<Category, 'Все работы'> })[] = [
-  { id: 'lynx', title: 'Лесная тишина', technique: 'Масло, холст', category: 'Масло', alt: 'Рысь с янтарными глазами на фоне тёмного леса' },
-  { id: 'horse', title: 'Вольный ветер', technique: 'Масло, холст', category: 'Масло', alt: 'Чёрный жеребец скачет сквозь облако пыли' },
-  { id: 'owl', title: 'Северная гостья', technique: 'Масло, холст', category: 'Масло', alt: 'Белая полярная сова на тёмно-зелёном фоне' },
-  { id: 'deer', title: 'Дыхание осени', technique: 'Акварель, бумага', category: 'Акварель', alt: 'Олень с раскидистыми рогами в светлом осеннем пейзаже' },
-  { id: 'raven', title: 'Чёрное перо', technique: 'Уголь, бумага', category: 'Графика', alt: 'Чёрный ворон на ветке, рисунок углём' },
-  { id: 'bear', title: 'Хозяин чащи', technique: 'Акварель, бумага', category: 'Акварель', alt: 'Бурый медведь среди папоротников на лесной поляне' },
+  { id: 'tree-frog', title: 'Лягушка на ветке', category: 'Животные', alt: 'Красноглазая зелёная лягушка на ветке рядом с рыбой' },
+  { id: 'ram', title: 'Баран', category: 'Животные', alt: 'Портрет барана с закрученными рогами и полосатыми подвесками' },
+  { id: 'frog', title: 'Лягушка на камнях', category: 'Животные', alt: 'Зелёная лягушка на стопке разноцветных камней' },
+  { id: 'warrior', title: 'Воительница XXI', technique: '100 × 80 см', category: 'Образы', alt: 'Воительница с копьём в головном уборе из перьев, рядом сидят птицы' },
+  { id: 'collage-2', title: 'Коллаж 2', technique: 'Бумага, смешанная техника · 29,7 × 42 см', category: 'Коллажи', alt: 'Четыре чёрно-белые композиции с фигурами, рыбами и камнями' },
+  { id: 'collage-3', title: 'Коллаж 3', technique: 'Бумага, смешанная техника · 29,7 × 42 см', category: 'Коллажи', alt: 'Изображения кошачьих морд поверх цветных отпечатков ладоней' },
+  { id: 'he', title: 'Он', technique: 'Холст, акрил · 60 × 80 см', category: 'Животные', alt: 'Портрет мандрила с золотистыми глазами и кольцом в носу' },
+  { id: 'other-side', title: 'С той стороны', technique: '100 × 80 см', category: 'Образы', alt: 'Девушка с поднятыми ладонями в окружении разноцветных рыб' },
+  { id: 'ancestors', title: 'Скелеты забытых предков', technique: 'Бумага, смешанная техника · 65 × 50 см · 2023', category: 'Животные', alt: 'Белый скелет животного со спиральным хвостом на тёмном фоне' },
+  { id: 'predator', title: 'Хищник', technique: '80 × 100 см', category: 'Животные', alt: 'Рыжая морда хищника с янтарными глазами крупным планом' },
 ]
 
 const cat: Work = { id: 'cat', title: 'Рыбу не отдам', technique: 'Холст, акрил, масло · 100 × 80 см', alt: 'Портрет кота крупным планом с бирюзовыми глазами' }
-const featured: Work = { id: 'fox', title: 'Рыжая тень', technique: 'Масло, холст', alt: 'Рыжая лиса в профиль среди тёмной зелени' }
-const coverWorks = [cat, featured, ...works.filter((work) => work.id === 'lynx' || work.id === 'owl')]
+const coverWorks = [cat, ...works.filter((work) => ['he', 'other-side', 'predator'].includes(work.id))]
 const links = [{ href: '#gallery', label: 'Галерея' }, { href: '#about', label: 'О проекте' }]
 
 function Arrow({ className = '', diagonal = false }: { className?: string; diagonal?: boolean }) {
@@ -123,9 +126,7 @@ function Cover({ onOpen }: { onOpen: (work: Work) => void }) {
             ? <div className="absolute inset-x-0 top-0 h-66 md:inset-y-0 md:right-0 md:left-auto md:h-full md:w-[64%] md:[mask-image:linear-gradient(90deg,transparent,#000_26%)]">
                 <CatPortrait lids={lids} />
               </div>
-            : <Artwork work={work} eager className={work === featured
-              ? 'absolute inset-0 h-full w-full object-cover object-[61%_top] sm:object-[center_5%]'
-              : 'absolute inset-y-0 right-0 h-full w-full object-cover object-[center_30%] sm:w-[70%] sm:[mask-image:linear-gradient(90deg,transparent,#000_32%)]'} />}
+            : <Artwork work={work} eager className="absolute inset-y-0 right-0 h-full w-full object-cover object-[center_30%] sm:w-[70%] sm:[mask-image:linear-gradient(90deg,transparent,#000_32%)]" />}
         </div>)}
       </div>
       <div className={`pointer-events-none absolute inset-0 -z-10 ${showingCat
@@ -168,13 +169,13 @@ function Cover({ onOpen }: { onOpen: (work: Work) => void }) {
 function WorkCard({ work, onOpen }: { work: Work; onOpen: () => void }) {
   return <article className="border-b border-rule pb-4">
     <button type="button" onClick={onOpen} aria-label={`Посмотреть работу «${work.title}»`} className="group block w-full cursor-pointer text-left">
-      <div className="relative aspect-[1.23] overflow-hidden bg-forest">
-        <Artwork work={work} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.035]" />
+      <div className="relative aspect-[4/5] overflow-hidden bg-[#e9e3d6]">
+        <Artwork work={work} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]" />
       </div>
       <div className="flex items-center justify-between gap-3 pt-3.5">
         <div>
           <h3 className="font-display text-[29px] leading-tight font-semibold">{work.title}</h3>
-          <p className="mt-1 text-sm text-muted">{work.technique}</p>
+          {work.technique && <p className="mt-1 text-sm text-muted">{work.technique}</p>}
         </div>
         <span className="grid size-11 shrink-0 place-items-center rounded-full border border-rule transition-colors group-hover:border-forest group-hover:bg-forest group-hover:text-paper"><Arrow diagonal /></span>
       </div>
@@ -203,7 +204,7 @@ function Lightbox({ work, onClose, onStep }: { work: Work; onClose: () => void; 
       <Artwork key={work.id} work={work} eager className="h-[min(64dvh,590px)] w-full bg-forest object-contain" />
       <button ref={closeButton} type="button" aria-label="Закрыть просмотр" onClick={onClose} className="absolute top-5 right-5 grid size-11 cursor-pointer place-items-center rounded-full bg-paper text-2xl sm:top-7 sm:right-7"><span aria-hidden="true">×</span></button>
       <div className="flex flex-wrap items-center justify-between gap-3 px-2 pt-3">
-        <div><h2 id="artwork-title" className="font-display text-3xl font-semibold">{work.title}</h2><p className="text-sm text-muted">{work.technique}</p></div>
+        <div><h2 id="artwork-title" className="font-display text-3xl font-semibold">{work.title}</h2>{work.technique && <p className="text-sm text-muted">{work.technique}</p>}</div>
         {onStep && <div className="flex gap-2">{[-1, 1].map((direction) => <button key={direction} type="button" aria-label={direction < 0 ? 'Предыдущая работа' : 'Следующая работа'} onClick={() => onStep(direction)} className="grid size-11 cursor-pointer place-items-center rounded-full border border-rule hover:bg-[#e7e0d1]"><Arrow className={direction < 0 ? 'rotate-180' : ''} /></button>)}</div>}
       </div>
     </div>
@@ -243,7 +244,7 @@ export default function App() {
               <p className="flex items-center gap-2 text-sm font-semibold tracking-[0.15em] text-bronze uppercase"><Rosette className="size-4" /> Коллекция JeMari</p>
               <h2 id="gallery-title" className="mt-2 font-display text-[clamp(3rem,5vw,4.5rem)] leading-none font-semibold tracking-[-0.04em]">Галерея работ</h2>
             </div>
-            <div role="group" aria-label="Фильтр по технике" className="flex flex-wrap gap-1.5 sm:gap-2">
+            <div role="group" aria-label="Фильтр по подборкам" className="flex flex-wrap gap-1.5 sm:gap-2">
               {categories.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`min-h-11 cursor-pointer border px-3.5 text-sm transition-colors sm:px-4 ${category === item ? 'border-forest bg-forest text-paper' : 'border-rule text-muted hover:border-bronze hover:text-ink'}`}>{item}</button>)}
             </div>
           </div>
@@ -256,7 +257,7 @@ export default function App() {
         <section id="about" aria-labelledby="about-title" className="scroll-mt-6 bg-forest px-5 py-16 text-center text-paper sm:px-8 sm:py-22">
           <Rosette className="mx-auto mb-4 text-gold" />
           <h2 id="about-title" className="font-display text-[clamp(3rem,6vw,5rem)] leading-none tracking-[-0.04em]">О галерее JeMari</h2>
-          <p className="mx-auto mt-5 max-w-[510px] text-base leading-relaxed text-[#ece7d9]">JeMari — онлайн-галерея анималистики. В этой коллекции масло, акварель и графика помогают увидеть не только облик животного, но и его характер.</p>
+          <p className="mx-auto mt-5 max-w-[510px] text-base leading-relaxed text-[#ece7d9]">JeMari — онлайн-галерея анималистики. В коллекции соседствуют портреты животных, фантастические образы и коллажи.</p>
           <a href="#gallery" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm text-gold hover:underline">Вернуться к работам <Arrow /></a>
         </section>
       </main>
