@@ -14,6 +14,7 @@ const works: Work[] = [
 ]
 
 const featured: Work = { id: 'fox', title: 'Рыжая тень', technique: 'Масло, холст', category: 'Масло', alt: 'Рыжая лиса в профиль среди тёмной зелени' }
+const coverWorks = [featured, ...works.filter((work) => work.id === 'lynx' || work.id === 'owl')]
 const links = [{ href: '#gallery', label: 'Галерея' }, { href: '#about', label: 'О проекте' }]
 
 function Arrow({ className = '', diagonal = false }: { className?: string; diagonal?: boolean }) {
@@ -34,6 +35,62 @@ function Artwork({ work, className, eager = false }: { work: Work; className: st
   return failed
     ? <div role="img" aria-label={`${work.alt}. Изображение недоступно.`} className={`${className} grid place-items-center bg-forest text-paper`}><Rosette /></div>
     : <img className={className} src={`${import.meta.env.BASE_URL}je-mari/${work.id}.webp`} alt={work.alt} loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(true)} />
+}
+
+function Cover({ onOpen }: { onOpen: (work: Work) => void }) {
+  const [index, setIndex] = useState(0)
+  const artwork = useRef<HTMLDivElement>(null)
+  const current = coverWorks[index]
+  const advance = (direction: number) => setIndex((value) => (value + direction + coverWorks.length) % coverWorks.length)
+
+  return <section aria-labelledby="hero-title" className="mx-auto max-w-[1440px] px-5 pt-5 sm:px-8 sm:pt-7 lg:px-14">
+    <div
+      onPointerMove={(event) => {
+        if (event.pointerType !== 'mouse' || !artwork.current) return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        artwork.current.style.setProperty('--cover-x', `${((event.clientX - bounds.left) / bounds.width - 0.5) * 20}px`)
+        artwork.current.style.setProperty('--cover-y', `${((event.clientY - bounds.top) / bounds.height - 0.5) * 16}px`)
+      }}
+      onPointerLeave={() => {
+        artwork.current?.style.removeProperty('--cover-x')
+        artwork.current?.style.removeProperty('--cover-y')
+      }}
+      className="relative isolate flex min-h-[520px] flex-col overflow-hidden bg-forest text-paper sm:min-h-[540px]"
+    >
+      <div ref={artwork} className="pointer-events-none absolute inset-0 -z-20 scale-[1.045] translate-x-[var(--cover-x,0px)] translate-y-[var(--cover-y,0px)] transition-transform duration-500 ease-out motion-reduce:transform-none motion-reduce:scale-none motion-reduce:translate-none">
+        {coverWorks.map((work, position) => <div key={work.id} aria-hidden={index !== position} className={`absolute inset-0 transition-opacity duration-500 ${index === position ? 'opacity-100' : 'opacity-0'}`}>
+          <Artwork work={work} eager className={work === featured
+            ? 'absolute inset-0 h-full w-full object-cover object-[61%_top] sm:object-[center_5%]'
+            : 'absolute inset-y-0 right-0 h-full w-full object-cover object-[center_30%] sm:w-[70%] sm:[mask-image:linear-gradient(90deg,transparent,#000_32%)]'} />
+        </div>)}
+      </div>
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,#11190ff5_0%,#11190fde_34%,#11190f30_75%),linear-gradient(0deg,#11190fdb,transparent_33%)] sm:bg-[linear-gradient(90deg,#11190feb_0%,#11190fba_27%,#11190f00_67%),linear-gradient(0deg,#11190fc9,transparent_28%)]" />
+      <div className="flex flex-1 flex-col justify-center px-6 pt-13 pb-6 sm:px-12 lg:px-[66px]">
+        <div className="max-w-[670px]">
+          <p className="mb-5 flex items-center gap-3 text-sm font-medium tracking-[0.15em] text-gold uppercase"><span className="w-7 border-t border-current" /> Искусство о природе</p>
+          <h1 id="hero-title" className="font-display text-[clamp(3.05rem,7.1vw,7.1rem)] leading-[0.83] font-semibold tracking-[-0.044em]">
+            Дикая природа<br /><em className="font-medium text-gold">в искусстве</em>
+          </h1>
+          <p className="mt-7 max-w-[350px] text-[15px] leading-relaxed text-[#ece7d9] sm:text-base">Галерея анималистики — о характере, красоте и тихой силе живого мира.</p>
+          <a href="#gallery" className="mt-8 inline-flex min-h-12 items-center gap-5 bg-[#e8dbbd] px-5 text-sm font-semibold text-ink transition-colors hover:bg-paper">Смотреть коллекцию <Arrow /></a>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 pb-4 sm:gap-y-2 sm:px-7 sm:pb-5">
+        <div role="group" aria-label="Переключение иллюстраций обложки" onKeyDown={(event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          event.preventDefault()
+          advance(event.key === 'ArrowLeft' ? -1 : 1)
+        }} className="flex items-center gap-1.5">
+          {[-1, 1].map((direction) => <button key={direction} type="button" aria-label={direction < 0 ? 'Предыдущая иллюстрация обложки' : 'Следующая иллюстрация обложки'} onClick={() => advance(direction)} className="grid size-11 cursor-pointer place-items-center rounded-full border border-gold/60 bg-[#11190f]/70 text-paper transition-colors hover:border-gold hover:bg-gold hover:text-ink"><Arrow className={direction < 0 ? 'rotate-180' : ''} /></button>)}
+          <span aria-hidden="true" className="ml-1 text-sm whitespace-nowrap text-gold tabular-nums">{String(index + 1).padStart(2, '0')} / {String(coverWorks.length).padStart(2, '0')}</span>
+        </div>
+        <p role="status" className="sr-only">Иллюстрация {index + 1} из {coverWorks.length}: {current.title}</p>
+        <button type="button" aria-label={`Посмотреть работу «${current.title}» крупным планом`} onClick={() => onOpen(current)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-left text-sm text-paper hover:underline">
+          «{current.title}» <Arrow diagonal className="size-4 shrink-0 text-gold" />
+        </button>
+      </div>
+    </div>
+  </section>
 }
 
 function WorkCard({ work, onOpen }: { work: Work; onOpen: () => void }) {
@@ -83,11 +140,12 @@ function Lightbox({ work, onClose, onStep }: { work: Work; onClose: () => void; 
 
 export default function App() {
   const [category, setCategory] = useState<Category>('Все работы')
-  const [openWork, setOpenWork] = useState<Work | null>(null)
+  const [preview, setPreview] = useState<{ work: Work; collection: Work[] } | null>(null)
   const visibleWorks = category === 'Все работы' ? works : works.filter((work) => work.category === category)
-  const step = openWork && openWork !== featured && visibleWorks.length > 1 ? (direction: number) => {
-    const index = visibleWorks.indexOf(openWork)
-    setOpenWork(visibleWorks[(index + direction + visibleWorks.length) % visibleWorks.length])
+  const step = preview && preview.collection.length > 1 ? (direction: number) => {
+    const { work, collection } = preview
+    const index = collection.indexOf(work)
+    setPreview({ collection, work: collection[(index + direction + collection.length) % collection.length] })
   } : undefined
 
   return (
@@ -105,23 +163,7 @@ export default function App() {
       </header>
 
       <main>
-        <section aria-labelledby="hero-title" className="mx-auto max-w-[1440px] px-5 pt-5 sm:px-8 sm:pt-7 lg:px-14">
-          <div className="relative isolate flex min-h-[520px] flex-col justify-center overflow-hidden bg-forest px-6 py-20 text-paper sm:min-h-[540px] sm:px-12 lg:px-[66px]">
-            <Artwork work={featured} eager className="absolute inset-0 -z-20 h-full w-full object-cover object-[61%_top] sm:object-[center_5%]" />
-            <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#11190ff5_0%,#11190fde_34%,#11190f30_75%),linear-gradient(0deg,#11190f92,transparent_30%)] sm:bg-[linear-gradient(90deg,#11190feb_0%,#11190fba_27%,#11190f00_62%),linear-gradient(0deg,#11190f9e,transparent_27%)]" />
-            <div className="max-w-[670px]">
-              <p className="mb-5 flex items-center gap-3 text-sm font-medium tracking-[0.15em] text-gold uppercase"><span className="w-7 border-t border-current" /> Искусство о природе</p>
-              <h1 id="hero-title" className="font-display text-[clamp(3.55rem,7.1vw,7.1rem)] leading-[0.83] font-semibold tracking-[-0.044em]">
-                Дикая природа<br /><em className="font-medium text-gold">в искусстве</em>
-              </h1>
-              <p className="mt-7 max-w-[350px] text-[15px] leading-relaxed text-[#ece7d9] sm:text-base">Галерея анималистики — о характере, красоте и тихой силе живого мира.</p>
-              <a href="#gallery" className="mt-8 inline-flex min-h-12 items-center gap-5 bg-[#e8dbbd] px-5 text-sm font-semibold text-ink transition-colors hover:bg-paper">Смотреть коллекцию <Arrow /></a>
-            </div>
-            <button type="button" onClick={() => setOpenWork(featured)} className="absolute right-4 bottom-3 inline-flex min-h-11 cursor-pointer items-center gap-2 px-2 text-right text-sm text-paper hover:underline sm:right-7 sm:bottom-5">
-              «Рыжая тень» <Arrow diagonal className="size-4 text-gold" />
-            </button>
-          </div>
-        </section>
+        <Cover onOpen={(work) => setPreview({ work, collection: coverWorks })} />
 
         <section id="gallery" aria-labelledby="gallery-title" className="mx-auto max-w-[1440px] scroll-mt-6 px-5 pt-12 pb-16 sm:px-8 lg:px-14 lg:pt-[58px] lg:pb-22">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-rule pb-5">
@@ -135,7 +177,7 @@ export default function App() {
           </div>
           <p role="status" className="sr-only">Работ в подборке: {visibleWorks.length}</p>
           <div className="mt-5 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-6">
-            {visibleWorks.map((work) => <WorkCard key={work.id} work={work} onOpen={() => setOpenWork(work)} />)}
+            {visibleWorks.map((work) => <WorkCard key={work.id} work={work} onOpen={() => setPreview({ work, collection: visibleWorks })} />)}
           </div>
         </section>
 
@@ -151,7 +193,7 @@ export default function App() {
         <a href="#top" className="inline-flex min-h-11 items-center gap-2 font-display text-[28px] font-semibold tracking-[-0.05em]"><Rosette className="size-5 text-bronze" /> JeMari</a>
         <p className="text-sm text-muted">© {new Date().getFullYear()} JeMari</p>
       </footer>
-      {openWork && <Lightbox work={openWork} onClose={() => setOpenWork(null)} onStep={step} />}
+      {preview && <Lightbox work={preview.work} onClose={() => setPreview(null)} onStep={step} />}
     </div>
   )
 }
