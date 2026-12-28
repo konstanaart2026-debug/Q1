@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 const categories = ['Все работы', 'Масло', 'Акварель', 'Графика'] as const
 type Category = (typeof categories)[number]
-type Work = { id: string; title: string; technique: string; category: Exclude<Category, 'Все работы'>; alt: string }
+type Work = { id: string; title: string; technique: string; alt: string }
 
-const works: Work[] = [
+const works: (Work & { category: Exclude<Category, 'Все работы'> })[] = [
   { id: 'lynx', title: 'Лесная тишина', technique: 'Масло, холст', category: 'Масло', alt: 'Рысь с янтарными глазами на фоне тёмного леса' },
   { id: 'horse', title: 'Вольный ветер', technique: 'Масло, холст', category: 'Масло', alt: 'Чёрный жеребец скачет сквозь облако пыли' },
   { id: 'owl', title: 'Северная гостья', technique: 'Масло, холст', category: 'Масло', alt: 'Белая полярная сова на тёмно-зелёном фоне' },
@@ -13,8 +13,9 @@ const works: Work[] = [
   { id: 'bear', title: 'Хозяин чащи', technique: 'Акварель, бумага', category: 'Акварель', alt: 'Бурый медведь среди папоротников на лесной поляне' },
 ]
 
-const featured: Work = { id: 'fox', title: 'Рыжая тень', technique: 'Масло, холст', category: 'Масло', alt: 'Рыжая лиса в профиль среди тёмной зелени' }
-const coverWorks = [featured, ...works.filter((work) => work.id === 'lynx' || work.id === 'owl')]
+const cat: Work = { id: 'cat', title: 'Рыбу не отдам', technique: 'Холст, акрил, масло · 100 × 80 см', alt: 'Портрет кота крупным планом с бирюзовыми глазами' }
+const featured: Work = { id: 'fox', title: 'Рыжая тень', technique: 'Масло, холст', alt: 'Рыжая лиса в профиль среди тёмной зелени' }
+const coverWorks = [cat, featured, ...works.filter((work) => work.id === 'lynx' || work.id === 'owl')]
 const links = [{ href: '#gallery', label: 'Галерея' }, { href: '#about', label: 'О проекте' }]
 
 function Arrow({ className = '', diagonal = false }: { className?: string; diagonal?: boolean }) {
@@ -37,11 +38,70 @@ function Artwork({ work, className, eager = false }: { work: Work; className: st
     : <img className={className} src={`${import.meta.env.BASE_URL}je-mari/${work.id}.webp`} alt={work.alt} loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(true)} />
 }
 
+function CatPortrait({ lids }: { lids: React.RefObject<SVGGElement | null> }) {
+  const id = useId()
+  const src = `${import.meta.env.BASE_URL}je-mari/${cat.id}.webp`
+
+  return <svg role="img" aria-label={cat.alt} viewBox="0 0 960 1200" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+    <defs>
+      <clipPath id={`${id}-eyes`}>
+        <path d="M10 410C34 366 91 337 156 337c79-4 148 24 171 93 20 63-21 128-92 144C146 594 48 552 19 475 9 449 5 426 10 410Z" />
+        <path d="M636 448c25-72 83-117 159-119 76-2 137 35 158 77 14 44-12 120-80 157-71 38-164 35-212-15-28-29-38-60-25-100Z" />
+      </clipPath>
+      <linearGradient id={`${id}-shadow`} x2="0" y2="1" gradientUnits="objectBoundingBox">
+        <stop stopColor="#171a16" stopOpacity=".2" />
+        <stop offset="1" stopColor="#171a16" stopOpacity=".8" />
+      </linearGradient>
+    </defs>
+    <image href={src} width="960" height="1200" />
+    <g clipPath={`url(#${id}-eyes)`}>
+      {/* The painted texture above the eyes moves with the lids. */}
+      <g ref={lids} transform="translate(0 -300)">
+        <svg x="0" y="300" width="960" height="255" viewBox="0 300 960 255" overflow="hidden" aria-hidden="true">
+          <image href={src} y="270" width="960" height="1200" />
+          <rect y="300" width="960" height="255" fill={`url(#${id}-shadow)`} />
+          <path d="M0 503c89 65 224 73 341 3m287 5c104 68 233 56 332-16" fill="none" stroke="#211e17" strokeWidth="9" strokeLinecap="round" opacity=".8" />
+        </svg>
+      </g>
+    </g>
+  </svg>
+}
+
 function Cover({ onOpen }: { onOpen: (work: Work) => void }) {
   const [index, setIndex] = useState(0)
   const artwork = useRef<HTMLDivElement>(null)
+  const lids = useRef<SVGGElement>(null)
+  const blinkAnimation = useRef<Animation | null>(null)
   const current = coverWorks[index]
+  const showingCat = current === cat
   const advance = (direction: number) => setIndex((value) => (value + direction + coverWorks.length) % coverWorks.length)
+  const blink = useCallback(() => {
+    if (!lids.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    blinkAnimation.current?.cancel()
+    blinkAnimation.current = lids.current.animate([
+      { transform: 'translateY(-300px)', easing: 'ease-in' },
+      { transform: 'translateY(0)', offset: 0.38 },
+      { transform: 'translateY(0)', offset: 0.49, easing: 'ease-out' },
+      { transform: 'translateY(-300px)' },
+    ], { duration: 340 })
+  }, [])
+
+  useEffect(() => {
+    if (!showingCat) return
+    let timeout: number
+    const schedule = (delay: number) => {
+      timeout = window.setTimeout(() => {
+        const bounds = artwork.current?.getBoundingClientRect()
+        if (!document.hidden && bounds && bounds.bottom > 0 && bounds.top < window.innerHeight && !document.querySelector('dialog[open]')) blink()
+        schedule(4200 + Math.random() * 2800)
+      }, delay)
+    }
+    schedule(2200)
+    return () => {
+      window.clearTimeout(timeout)
+      blinkAnimation.current?.cancel()
+    }
+  }, [blink, showingCat])
 
   return <section aria-labelledby="hero-title" className="mx-auto max-w-[1440px] px-5 pt-5 sm:px-8 sm:pt-7 lg:px-14">
     <div
@@ -59,20 +119,32 @@ function Cover({ onOpen }: { onOpen: (work: Work) => void }) {
     >
       <div ref={artwork} className="pointer-events-none absolute inset-0 -z-20 scale-[1.045] translate-x-[var(--cover-x,0px)] translate-y-[var(--cover-y,0px)] transition-transform duration-500 ease-out motion-reduce:transform-none motion-reduce:scale-none motion-reduce:translate-none">
         {coverWorks.map((work, position) => <div key={work.id} aria-hidden={index !== position} className={`absolute inset-0 transition-opacity duration-500 ${index === position ? 'opacity-100' : 'opacity-0'}`}>
-          <Artwork work={work} eager className={work === featured
-            ? 'absolute inset-0 h-full w-full object-cover object-[61%_top] sm:object-[center_5%]'
-            : 'absolute inset-y-0 right-0 h-full w-full object-cover object-[center_30%] sm:w-[70%] sm:[mask-image:linear-gradient(90deg,transparent,#000_32%)]'} />
+          {work === cat
+            ? <div className="absolute inset-x-0 top-0 h-66 md:inset-y-0 md:right-0 md:left-auto md:h-full md:w-[64%] md:[mask-image:linear-gradient(90deg,transparent,#000_26%)]">
+                <CatPortrait lids={lids} />
+              </div>
+            : <Artwork work={work} eager className={work === featured
+              ? 'absolute inset-0 h-full w-full object-cover object-[61%_top] sm:object-[center_5%]'
+              : 'absolute inset-y-0 right-0 h-full w-full object-cover object-[center_30%] sm:w-[70%] sm:[mask-image:linear-gradient(90deg,transparent,#000_32%)]'} />}
         </div>)}
       </div>
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,#11190ff5_0%,#11190fde_34%,#11190f30_75%),linear-gradient(0deg,#11190fdb,transparent_33%)] sm:bg-[linear-gradient(90deg,#11190feb_0%,#11190fba_27%,#11190f00_67%),linear-gradient(0deg,#11190fc9,transparent_28%)]" />
-      <div className="flex flex-1 flex-col justify-center px-6 pt-13 pb-6 sm:px-12 lg:px-[66px]">
+      <div className={`pointer-events-none absolute inset-0 -z-10 ${showingCat
+        ? 'bg-[linear-gradient(180deg,transparent_120px,#252e21_262px)] md:bg-[linear-gradient(90deg,#11190feb,#11190fb0_35%,transparent_70%),linear-gradient(0deg,#11190fdd,transparent_27%)]'
+        : 'bg-[linear-gradient(90deg,#11190ff5_0%,#11190fde_34%,#11190f30_75%),linear-gradient(0deg,#11190fdb,transparent_33%)] sm:bg-[linear-gradient(90deg,#11190feb_0%,#11190fba_27%,#11190f00_67%),linear-gradient(0deg,#11190fc9,transparent_28%)]'}`} />
+      <div className={`flex flex-1 flex-col justify-center px-6 pb-6 sm:px-12 md:pt-13 lg:px-[66px] ${showingCat ? 'pt-52' : 'pt-13'}`}>
         <div className="max-w-[670px]">
           <p className="mb-5 flex items-center gap-3 text-sm font-medium tracking-[0.15em] text-gold uppercase"><span className="w-7 border-t border-current" /> Искусство о природе</p>
           <h1 id="hero-title" className="font-display text-[clamp(3.05rem,7.1vw,7.1rem)] leading-[0.83] font-semibold tracking-[-0.044em]">
             Дикая природа<br /><em className="font-medium text-gold">в искусстве</em>
           </h1>
           <p className="mt-7 max-w-[350px] text-[15px] leading-relaxed text-[#ece7d9] sm:text-base">Галерея анималистики — о характере, красоте и тихой силе живого мира.</p>
-          <a href="#gallery" className="mt-8 inline-flex min-h-12 items-center gap-5 bg-[#e8dbbd] px-5 text-sm font-semibold text-ink transition-colors hover:bg-paper">Смотреть коллекцию <Arrow /></a>
+          <div className="mt-7 flex flex-wrap items-center gap-2 sm:gap-3">
+            <a href="#gallery" className="inline-flex min-h-12 items-center gap-5 bg-[#e8dbbd] px-5 text-sm font-semibold text-ink transition-colors hover:bg-paper">Смотреть коллекцию <Arrow /></a>
+            {showingCat && <button type="button" onClick={blink} className="inline-flex min-h-12 cursor-pointer items-center gap-2 border border-gold/60 bg-forest/65 px-3 text-sm text-paper transition-colors hover:bg-gold hover:text-ink motion-reduce:hidden">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" /></svg>
+              Моргни, кот
+            </button>}
+          </div>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 pb-4 sm:gap-y-2 sm:px-7 sm:pb-5">
