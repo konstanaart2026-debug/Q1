@@ -1,1 +1,11 @@
-{}
+{
+  "title": "JeMari галерея анималистики",
+  "description": "Discover and explore a curated gallery of animal art, bringing animal lovers and art enthusiasts inspiring wildlife and pet artwork in one place.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
