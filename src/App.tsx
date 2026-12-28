@@ -21,6 +21,12 @@ const cat: Work = { id: 'cat', title: 'Рыбу не отдам', technique: 'Х
 const coverWorks = [cat, ...works.filter((work) => ['he', 'other-side', 'predator'].includes(work.id))]
 const links = [{ href: '#gallery', label: 'Галерея' }, { href: '#about', label: 'О проекте' }]
 
+function BrandLogo() {
+  return <a href="#top" aria-label="JeMari — галерея анималистики, на главную" className="inline-flex w-fit shrink-0 items-center rounded-sm bg-[#20241e] px-2 py-1.5 transition-colors hover:bg-[#292e26] sm:px-3 sm:py-2">
+    <img src={`${import.meta.env.BASE_URL}je-mari/logo.png`} alt="" width="913" height="340" className="block h-auto w-[112px] sm:w-[140px]" />
+  </a>
+}
+
 function Arrow({ className = '', diagonal = false }: { className?: string; diagonal?: boolean }) {
   return <svg aria-hidden="true" className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
     {diagonal ? <path d="M6 18 18 6M8 6h10v10" /> : <path d="M3 12h17m-6-6 6 6-6 6" />}
@@ -224,11 +230,9 @@ export default function App() {
   return (
     <div id="top" className="min-h-screen">
       <header className="border-b border-rule">
-        <div className="mx-auto grid min-h-[74px] max-w-[1440px] grid-cols-[1fr_auto] items-center gap-x-4 px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr] lg:px-14">
-          <a href="#top" aria-label="JeMari — главная" className="flex min-h-11 w-fit items-center gap-2.5 font-display text-[34px] leading-none font-semibold tracking-[-0.06em]">
-            <Rosette className="text-bronze" /> JeMari<span className="-ml-1.5 text-bronze">.</span>
-          </a>
-          <nav aria-label="Основная навигация" className="flex items-center gap-5 sm:gap-9">
+        <div className="mx-auto grid min-h-[74px] max-w-[1440px] grid-cols-[1fr_auto] items-center gap-x-3 px-5 py-1 sm:gap-x-4 sm:px-8 md:grid-cols-[1fr_auto_1fr] lg:px-14">
+          <BrandLogo />
+          <nav aria-label="Основная навигация" className="flex items-center gap-3 sm:gap-9">
             {links.map((link) => <a key={link.href} href={link.href} className="inline-flex min-h-11 items-center text-sm hover:text-bronze">{link.label}</a>)}
           </nav>
           <p className="hidden items-center justify-self-end gap-2.5 text-sm text-muted md:flex"><span className="size-1.5 rounded-full bg-bronze" /> Онлайн-галерея анималистики</p>
@@ -263,7 +267,7 @@ export default function App() {
       </main>
 
       <footer className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-5 py-5 sm:px-8 lg:px-14">
-        <a href="#top" className="inline-flex min-h-11 items-center gap-2 font-display text-[28px] font-semibold tracking-[-0.05em]"><Rosette className="size-5 text-bronze" /> JeMari</a>
+        <BrandLogo />
         <p className="text-sm text-muted">© {new Date().getFullYear()} JeMari</p>
       </footer>
       {preview && <Lightbox work={preview.work} onClose={() => setPreview(null)} onStep={step} />}
